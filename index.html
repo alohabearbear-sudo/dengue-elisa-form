@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登革檢體血清抗體檢測紀錄表單產生器 (TMC-SOP-04A)</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
+<style>
+  :root{
+    --ink:#1c2b24;
+    --paper:#fbfaf6;
+    --line:#c9c2ae;
+    --accent:#2f6d4f;
+    --accent-soft:#e5efe8;
+    --neg:#eaf4ec;
+    --pos:#fbe6e1;
+    --pos-strong:#e7a394;
+    --warn:#f4d35e;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    background:#eee9dd;
+    color:var(--ink);
+    padding:32px 16px 80px;
+  }
+  h1{
+    font-size:20px;
+    margin:0 0 4px;
+    letter-spacing:.02em;
+  }
+  .subtitle{
+    color:#6b6455;
+    font-size:13px;
+    margin-bottom:24px;
+  }
+  .panel{
+    max-width:1100px;
+    margin:0 auto 20px;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:20px 24px;
+  }
+  .panel h2{
+    font-size:15px;
+    margin:0 0 14px;
+    color:var(--accent);
+    border-bottom:2px solid var(--accent-soft);
+    padding-bottom:8px;
+  }
+  .row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:16px;
+    margin-bottom:14px;
+  }
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    font-size:13px;
+  }
+  .field label{color:#5b5544;}
+  .field input, .field select{
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:6px 8px;
+    font-size:13px;
+    font-family:inherit;
+    min-width:160px;
+  }
+  .upload-box{
+    border:1.5px dashed var(--line);
+    border-radius:8px;
+    padding:14px;
+    flex:1;
+    min-width:220px;
+    background:#fff;
+  }
+  .upload-box.filled{border-color:var(--accent); background:var(--accent-soft);}
+  .upload-box label{
+    display:block;
+    font-weight:600;
+    margin-bottom:6px;
+    font-size:13px;
+  }
+  .upload-box input[type=file]{font-size:12px;}
+  .status-line{font-size:12px; margin-top:6px; color:#6b6455;}
+
+  .instructions{
+    font-size:12.5px;
+    color:#5b5544;
+    line-height:1.6;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:10px 12px;
+    margin-bottom:10px;
+  }
+
+  table.plate{
+    border-collapse:collapse;
+    margin:0 auto 10px;
+    font-size:12px;
+    width:100%;
+  }
+  table.plate th, table.plate td{
+    border:1px solid var(--line);
+    text-align:center;
+    padding:4px 2px;
+    min-width:44px;
+    height:26px;
+  }
+  table.plate th{background:var(--accent-soft); color:var(--accent); font-weight:600;}
+  table.plate td.rowhead{background:var(--accent-soft); color:var(--accent); font-weight:600;}
+  table.plate td.well{cursor:pointer; user-select:none; font-variant-numeric:tabular-nums;}
+  table.plate td.well:hover{outline:2px solid var(--accent); outline-offset:-2px;}
+  table.plate td.well.empty{color:#c3bda8; cursor:default;}
+  table.plate td.well.nc{background:var(--warn) !important; font-weight:700;}
+  table.plate td.well.neg{background:var(--neg);}
+  table.plate td.well.pos{background:var(--pos); color:#8a2f1f; font-weight:700;}
+
+  .legend{display:flex; gap:16px; font-size:12px; margin:6px 0 18px; color:#5b5544; flex-wrap:wrap;}
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .swatch{width:14px; height:14px; border-radius:3px; border:1px solid var(--line); display:inline-block;}
+
+  .cutoff-line{
+    display:flex; gap:24px; flex-wrap:wrap; align-items:center;
+    font-size:13px; margin-top:8px; background:#fff; border:1px solid var(--line);
+    border-radius:6px; padding:10px 14px;
+  }
+  .cutoff-line b{color:var(--accent);}
+  .cutoff-line .need{color:#a5442f;}
+
+  textarea{
+    width:100%; border:1px solid var(--line); border-radius:6px; padding:8px;
+    font-family:inherit; font-size:13px; resize:vertical; min-height:52px;
+  }
+
+  .actions{
+    max-width:1100px; margin:24px auto; display:flex; gap:12px; flex-wrap:wrap;
+  }
+  button{
+    font-family:inherit;
+    font-size:14px;
+    padding:10px 18px;
+    border-radius:7px;
+    border:1px solid var(--accent);
+    background:var(--accent);
+    color:#fff;
+    cursor:pointer;
+  }
+  button.secondary{background:#fff; color:var(--accent);}
+  button:disabled{opacity:.45; cursor:not-allowed;}
+
+  /* ---------- Printable form ---------- */
+  #printArea{display:none;}
+  .doc-page{
+    background:#fff;
+    max-width:900px;
+    margin:0 auto 24px;
+    padding:40px 46px;
+    font-size:13px;
+    line-height:1.6;
+  }
+  .doc-header{text-align:right; font-size:14px; margin-bottom:6px;}
+  .doc-title{text-align:center; font-size:17px; font-weight:700; margin:6px 0 18px;}
+  .doc-meta{margin-bottom:10px;}
+  .doc-meta div{margin-bottom:2px;}
+  .doc-sec-title{font-weight:700; text-decoration:underline; margin:14px 0 6px;}
+  table.doc-plate{border-collapse:collapse; width:100%; margin-bottom:14px; font-size:12px;}
+  table.doc-plate th, table.doc-plate td{border:1px solid #333; text-align:center; padding:3px 2px; height:22px;}
+  table.doc-plate th{font-weight:600;}
+  .doc-list{margin:6px 0 14px; padding-left:20px;}
+  .doc-list li{margin-bottom:3px;}
+
+  @media print{
+    body *{visibility:hidden;}
+    #printArea, #printArea *{visibility:visible;}
+    #printArea{display:block; position:absolute; left:0; top:0; width:100%;}
+    .doc-page{box-shadow:none; margin:0; padding:0 20px;}
+    @page{margin:16mm;}
+  }
+
+  footer{
+    max-width:1100px; margin:40px auto 0; text-align:center; font-size:11px; color:#8a8371;
+  }
+</style>
+</head>
+<body>
+
+<div class="panel" style="max-width:1100px;">
+  <h1>登革檢體血清抗體檢測紀錄表單產生器</h1>
+  <div class="subtitle">表單編號：TMC-SOP-04A ・ 匯入 Tecan i-control 96 孔盤 .xls 檔，線上判讀並匯出 Word / PDF</div>
+
+  <h2 style="margin-top:4px;">① 匯入儀器檔案</h2>
+  <div class="row">
+    <div class="upload-box" id="boxIgM">
+      <label>IgM 96 孔盤 .xls</label>
+      <input type="file" id="fileIgM" accept=".xls,.xlsx">
+      <div class="status-line" id="statusIgM">尚未匯入</div>
+    </div>
+    <div class="upload-box" id="boxIgG">
+      <label>IgG 96 孔盤 .xls</label>
+      <input type="file" id="fileIgG" accept=".xls,.xlsx">
+      <div class="status-line" id="statusIgG">尚未匯入</div>
+    </div>
+  </div>
+
+  <h2>② 基本資料</h2>
+  <div class="row">
+    <div class="field"><label>收件日期</label><input type="date" id="inReceiveDate"></div>
+    <div class="field"><label>操作日期</label><input type="date" id="inOpDate"></div>
+    <div class="field"><label>檢驗人員</label><input type="text" id="inOperator" placeholder="姓名"></div>
+    <div class="field"><label>試劑批號 IgM</label><input type="text" id="inLotIgM" placeholder="例：11E20K003"></div>
+    <div class="field"><label>試劑批號 IgG</label><input type="text" id="inLotIgG" placeholder="例：11E10K003"></div>
+  </div>
+</div>
+
+<div class="panel" style="max-width:1100px;">
+  <h2>③ SD IgM OD 值 — 點選 3 個孔位設為陰性對照組 (NC)</h2>
+  <div class="instructions">點擊表格中的孔位以標記／取消標記為陰性對照組，需恰好選滿 3 孔才會自動計算 Cut-off 值（3 組 NC 平均 OD + 0.300）。</div>
+  <div id="gridIgM"></div>
+  <div class="legend">
+    <span><span class="swatch" style="background:var(--warn)"></span>已選為陰性對照 (NC)</span>
+    <span><span class="swatch" style="background:var(--neg)"></span>陰性 (低於 Cut-off)</span>
+    <span><span class="swatch" style="background:var(--pos)"></span>陽性 (大於等於 Cut-off)</span>
+  </div>
+  <div class="cutoff-line" id="cutoffLineIgM">尚未選滿 3 個陰性對照孔</div>
+</div>
+
+<div class="panel" style="max-width:1100px;">
+  <h2>④ SD IgG OD 值 — 點選 3 個孔位設為陰性對照組 (NC)</h2>
+  <div class="instructions">操作方式同上，IgG 與 IgM 分別獨立設定陰性對照孔與 Cut-off 值。</div>
+  <div id="gridIgG"></div>
+  <div class="legend">
+    <span><span class="swatch" style="background:var(--warn)"></span>已選為陰性對照 (NC)</span>
+    <span><span class="swatch" style="background:var(--neg)"></span>陰性 (低於 Cut-off)</span>
+    <span><span class="swatch" style="background:var(--pos)"></span>陽性 (大於等於 Cut-off)</span>
+  </div>
+  <div class="cutoff-line" id="cutoffLineIgG">尚未選滿 3 個陰性對照孔</div>
+</div>
+
+<div class="panel" style="max-width:1100px;">
+  <h2>⑤ 檢驗結果與簽核</h2>
+  <div class="field" style="margin-bottom:12px;">
+    <label>結果 (綜合判讀說明，可自行編輯)</label>
+    <textarea id="inResult" placeholder="例：IgM 陰性、IgG 陽性，符合陳舊感染 / 依判定標準說明..."></textarea>
+  </div>
+  <div class="row">
+    <div class="field"><label>結果確認人員</label><input type="text" id="inConfirmer"></div>
+    <div class="field"><label>品質主管簽核</label><input type="text" id="inQA"></div>
+  </div>
+</div>
+
+<div class="actions">
+  <button id="btnPdf" disabled>匯出 PDF（列印另存）</button>
+  <button id="btnDocx" class="secondary" disabled>匯出 Word (.docx)</button>
+</div>
+
+<footer>本頁面完全在瀏覽器端執行，不會將檢驗資料上傳至任何伺服器。</footer>
+
+<!-- ===================== Hidden printable / exportable form ===================== -->
+<div id="printArea">
+  <div class="doc-page" id="docPage">
+    <div class="doc-header">表單編號：TMC-SOP-04A</div>
+    <div class="doc-title">登革檢體血清抗體檢測紀錄表單</div>
+    <div class="doc-meta">
+      <div>收件日期：<span id="outReceiveDate">＿＿＿＿</span>　操作日期：<span id="outOpDate">＿＿＿＿</span>　檢驗人員：<span id="outOperator">＿＿＿＿</span></div>
+      <div>試劑批號: IgM: <span id="outLotIgM">＿＿＿＿</span>　　IgG: <span id="outLotIgG">＿＿＿＿</span></div>
+    </div>
+
+    <div class="doc-sec-title">SD IgM OD 值</div>
+    <div id="outGridIgM"></div>
+
+    <div class="doc-sec-title">SD IgG OD 值</div>
+    <div id="outGridIgG"></div>
+
+    <div class="doc-sec-title">判讀標準：</div>
+    <ol class="doc-list">
+      <li>陰性對照組吸光值需小於或等於 0.300 才可進行判讀。</li>
+      <li>陽性對照組吸光值需大於或等於 1.000 才可進行判讀。</li>
+      <li>判定標準：
+        <ol type="1">
+          <li>Cut-off 值計算: 3 組陰性對照組平均 OD 值 + 0.300。</li>
+          <li>陰性判定標準: 即平均吸光值小於 Cut-off 值。</li>
+          <li>陽性判定標準: 即平均吸光值大於或等於 Cut-off 值。</li>
+        </ol>
+      </li>
+      <li>二採檢體判定標準：
+        <ol type="1">
+          <li>陰性對照組吸光值需小於 0.300 才可進行判讀。</li>
+          <li>需和一採檢體同時操作 ELISA，當二採 IgM 或 IgG 抗體陽轉或是 4 倍上升，才可將個案判定為確診陽性。（恢復期血清需於發病 14-40 日間採取）</li>
+        </ol>
+      </li>
+    </ol>
+
+    <div class="doc-sec-title">檢驗結果：</div>
+    <div>(1) Cut-off 值：IgM: <span id="outCutIgM">＿＿＿＿</span>　　IgG: <span id="outCutIgG">＿＿＿＿</span></div>
+    <div style="margin-top:6px;">(2) 結果：<span id="outResult"></span></div>
+
+    <div style="margin-top:24px;">結果確認人員：<span id="outConfirmer">＿＿＿＿＿＿＿＿＿＿</span></div>
+    <div style="margin-top:24px;">品質主管簽核：<span id="outQA">＿＿＿＿＿＿＿＿＿＿</span></div>
+  </div>
+</div>
+
+<script>
+const ROWS = ['A','B','C','D','E','F','G','H'];
+const COLS = 12;
+
+let data = { IgM: null, IgG: null };     // 8x12 arrays of numbers or null
+let nc   = { IgM: new Set(), IgG: new Set() }; // set of "row,col" strings
+let cutoff = { IgM: null, IgG: null };
+
+function parseWorkbookToGrid(workbook){
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(sheet, {header:1, raw:true, defval:''});
+  let blockStart = -1;
+  for(let i=0;i<rows.length;i++){
+    const c0 = (rows[i][0]||'').toString();
+    if(c0.indexOf('Calculated difference') !== -1){ blockStart = i; break; }
+  }
+  if(blockStart === -1){
+    // fallback: try "measurement wavelength" block
+    for(let i=0;i<rows.length;i++){
+      const c0 = (rows[i][0]||'').toString();
+      if(c0.indexOf('Dual wavelength measurement with measurement') !== -1){ blockStart = i; break; }
+    }
+  }
+  if(blockStart === -1) throw new Error('找不到 96 孔盤數據區塊');
+
+  const headerRow = rows[blockStart+1] || [];
+  const grid = ROWS.map(()=>Array(COLS).fill(null));
+  for(let r=0;r<8;r++){
+    const dataRow = rows[blockStart+2+r];
+    if(!dataRow) continue;
+    for(let c=1;c<headerRow.length;c++){
+      const colIndex = Math.round(Number(headerRow[c])) - 1;
+      if(isNaN(colIndex) || colIndex<0 || colIndex>=COLS) continue;
+      const v = dataRow[c];
+      if(v === '' || v === undefined || v === null) continue;
+      const num = Number(v);
+      if(!isNaN(num)) grid[r][colIndex] = num;
+    }
+  }
+  return grid;
+}
+
+function handleFile(input, key, boxEl, statusEl){
+  input.addEventListener('change', ()=>{
+    const f = input.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      try{
+        const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+        data[key] = parseWorkbookToGrid(wb);
+        nc[key] = new Set();
+        cutoff[key] = null;
+        boxEl.classList.add('filled');
+        statusEl.textContent = '已匯入：' + f.name;
+        renderGrid(key);
+        updateExportButtons();
+      }catch(err){
+        statusEl.textContent = '匯入失敗：' + err.message;
+        boxEl.classList.remove('filled');
+      }
+    };
+    reader.readAsArrayBuffer(f);
+  });
+}
+
+function fmt(v){ return v===null || v===undefined ? '' : v.toFixed(4); }
+
+function renderGrid(key){
+  const container = document.getElementById(key === 'IgM' ? 'gridIgM' : 'gridIgG');
+  const grid = data[key];
+  if(!grid){ container.innerHTML = ''; return; }
+
+  let html = '<table class="plate"><tr><th></th>';
+  for(let c=1;c<=COLS;c++) html += `<th>${c}</th>`;
+  html += '</tr>';
+
+  for(let r=0;r<8;r++){
+    html += `<tr><td class="rowhead">${ROWS[r]}</td>`;
+    for(let c=0;c<COLS;c++){
+      const v = grid[r][c];
+      const isEmpty = v===null;
+      const isNc = nc[key].has(r+','+c);
+      let cls = 'well';
+      if(isEmpty) cls += ' empty';
+      if(isNc) cls += ' nc';
+      else if(!isEmpty && cutoff[key] !== null){
+        cls += (v >= cutoff[key]) ? ' pos' : ' neg';
+      }
+      html += `<td class="${cls}" data-r="${r}" data-c="${c}">${isEmpty ? '' : fmt(v)}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</table>';
+  container.innerHTML = html;
+
+  container.querySelectorAll('td.well:not(.empty)').forEach(td=>{
+    td.addEventListener('click', ()=>{
+      const r = Number(td.dataset.r), c = Number(td.dataset.c);
+      const id = r+','+c;
+      if(nc[key].has(id)){
+        nc[key].delete(id);
+      } else {
+        if(nc[key].size >= 3) return; // only 3 allowed
+        nc[key].add(id);
+      }
+      recomputeCutoff(key);
+      renderGrid(key);
+      updateExportButtons();
+    });
+  });
+}
+
+function recomputeCutoff(key){
+  const line = document.getElementById(key==='IgM'?'cutoffLineIgM':'cutoffLineIgG');
+  if(nc[key].size !== 3){
+    cutoff[key] = null;
+    line.innerHTML = `<span class="need">尚未選滿 3 個陰性對照孔（目前已選 ${nc[key].size} 孔）</span>`;
+    return;
+  }
+  let sum = 0;
+  nc[key].forEach(id=>{
+    const [r,c] = id.split(',').map(Number);
+    sum += data[key][r][c];
+  });
+  const avg = sum/3;
+  cutoff[key] = avg + 0.300;
+  line.innerHTML = `NC 平均 OD = <b>${avg.toFixed(4)}</b>　Cut-off 值 = 平均 + 0.300 = <b>${cutoff[key].toFixed(4)}</b>`;
+}
+
+function updateExportButtons(){
+  const ready = data.IgM && data.IgG;
+  document.getElementById('btnPdf').disabled = !ready;
+  document.getElementById('btnDocx').disabled = !ready;
+}
+
+handleFile(document.getElementById('fileIgM'),'IgM',document.getElementById('boxIgM'),document.getElementById('statusIgM'));
+handleFile(document.getElementById('fileIgG'),'IgG',document.getElementById('boxIgG'),document.getElementById('statusIgG'));
+
+function buildDocGrid(key){
+  const grid = data[key];
+  let html = '<table class="doc-plate"><tr><th></th>';
+  for(let c=1;c<=COLS;c++) html += `<th>${c}</th>`;
+  html += '</tr>';
+  for(let r=0;r<8;r++){
+    html += `<tr><th>${ROWS[r]}</th>`;
+    for(let c=0;c<COLS;c++){
+      const v = grid[r][c];
+      let cellStyle = '';
+      let label = v===null ? '' : v.toFixed(4);
+      if(v!==null && cutoff[key]!==null){
+        cellStyle = v>=cutoff[key] ? 'background:#fbe6e1;font-weight:700;' : 'background:#eaf4ec;';
+      }
+      html += `<td style="${cellStyle}">${label}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</table>';
+  return html;
+}
+
+function fillPrintArea(){
+  document.getElementById('outReceiveDate').textContent = document.getElementById('inReceiveDate').value || '＿＿＿＿';
+  document.getElementById('outOpDate').textContent = document.getElementById('inOpDate').value || '＿＿＿＿';
+  document.getElementById('outOperator').textContent = document.getElementById('inOperator').value || '＿＿＿＿';
+  document.getElementById('outLotIgM').textContent = document.getElementById('inLotIgM').value || '＿＿＿＿';
+  document.getElementById('outLotIgG').textContent = document.getElementById('inLotIgG').value || '＿＿＿＿';
+  document.getElementById('outGridIgM').innerHTML = data.IgM ? buildDocGrid('IgM') : '<i>尚未匯入</i>';
+  document.getElementById('outGridIgG').innerHTML = data.IgG ? buildDocGrid('IgG') : '<i>尚未匯入</i>';
+  document.getElementById('outCutIgM').textContent = cutoff.IgM!==null ? cutoff.IgM.toFixed(4) : '＿＿＿＿';
+  document.getElementById('outCutIgG').textContent = cutoff.IgG!==null ? cutoff.IgG.toFixed(4) : '＿＿＿＿';
+  document.getElementById('outResult').textContent = document.getElementById('inResult').value || '';
+  document.getElementById('outConfirmer').textContent = document.getElementById('inConfirmer').value || '＿＿＿＿＿＿＿＿＿＿';
+  document.getElementById('outQA').textContent = document.getElementById('inQA').value || '＿＿＿＿＿＿＿＿＿＿';
+}
+
+document.getElementById('btnPdf').addEventListener('click', ()=>{
+  fillPrintArea();
+  window.print();
+});
+
+document.getElementById('btnDocx').addEventListener('click', ()=>{
+  fillPrintArea();
+  const content = document.getElementById('docPage').outerHTML;
+  const styled = `
+    <html><head><meta charset="utf-8"><style>
+      body{font-family:'Microsoft JhengHei', sans-serif; font-size:12pt;}
+      table{border-collapse:collapse; width:100%;}
+      th,td{border:1px solid #333; padding:2px 4px; text-align:center; font-size:10pt;}
+      .doc-title{text-align:center; font-size:15pt; font-weight:bold;}
+      .doc-header{text-align:right;}
+      .doc-sec-title{font-weight:bold; text-decoration:underline; margin-top:14px;}
+    </style></head><body>${content}</body></html>`;
+  const converted = htmlDocx.asBlob(styled);
+  const url = URL.createObjectURL(converted);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'TMC-SOP-04A_登革檢體血清抗體檢測紀錄表單.docx';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
