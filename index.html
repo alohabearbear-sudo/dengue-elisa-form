@@ -1,21 +1,17 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-VD6FX2QRVP"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-    
-      gtag('config', 'G-VD6FX2QRVP');
-    </script>
-
-
-
-  
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>登革檢體血清抗體檢測紀錄表單產生器 (TMC-SOP-04A)</title>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VD6FX2QRVP"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-VD6FX2QRVP');
+</script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
 <style>
@@ -417,8 +413,8 @@ document.getElementById('btnAutoResult').addEventListener('click', ()=>{
       const vG = data.IgG ? data.IgG[r][c] : null;
       const rM = vM===null ? '-' : (vM>=cutoff.IgM ? 'P' : 'N');
       const rG = vG===null ? '-' : (vG>=cutoff.IgG ? 'P' : 'N');
-      const igmPart = rM==='P' ? `<span class="pos-tag">IgM(${rM})</span>` : `IgM(${rM})`;
-      const iggPart = rG==='P' ? `<span class="pos-tag">IgG(${rG})</span>` : `IgG(${rG})`;
+      const igmPart = rM==='P' ? `<span class="pos-tag" style="background:#ffe066;font-weight:bold;padding:0 2px;">IgM(${rM})</span>` : `IgM(${rM})`;
+      const iggPart = rG==='P' ? `<span class="pos-tag" style="background:#ffe066;font-weight:bold;padding:0 2px;">IgG(${rG})</span>` : `IgG(${rG})`;
       lines.push(`${escapeHtml(name)}:${igmPart},${iggPart}`);
     }
   }
@@ -461,6 +457,11 @@ document.getElementById('btnDocx').addEventListener('click', ()=>{
       .doc-title{text-align:center; font-size:15pt; font-weight:bold;}
       .doc-header{text-align:right;}
       .doc-sec-title{font-weight:bold; text-decoration:underline; margin-top:14px;}
+      .pos-tag{background:#ffe066; font-weight:bold; padding:0 2px;}
+      td.od.nc{background:#ffe066; font-weight:bold;}
+      td.od.neg{background:#eaf4ec;}
+      td.od.pos{background:#fbe0da; font-weight:bold;}
+      td.cellwrap.empty-cell{background:#e2e2e2; font-weight:bold; color:#555;}
     </style></head><body>${clone.outerHTML}</body></html>`;
   const converted = htmlDocx.asBlob(styled);
   const url = URL.createObjectURL(converted);
