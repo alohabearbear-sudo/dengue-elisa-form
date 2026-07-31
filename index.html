@@ -33,7 +33,7 @@
     top:0;
     z-index:20;
   }
-  #toolbar h1{font-size:16px; margin:0 0 10px;}
+  #toolbar h1{font-size:16px; margin:0 0 10px; line-height:1.5;}
   .tb-row{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
   .tb-upload{
     display:flex; align-items:center; gap:6px; background:#fff;
@@ -87,6 +87,7 @@
     font-family:inherit; padding:2px 0; background:transparent;
   }
   table.plate input.wellname:focus{outline:none; background:#f3f8f5;}
+  table.plate td.cellwrap.empty-cell{background:#e2e2e2; font-weight:700; color:#555; cursor:not-allowed;}
   table.plate td.od{cursor:pointer; user-select:none; font-variant-numeric:tabular-nums;}
   table.plate td.od:hover{outline:2px solid #2f6d4f; outline-offset:-2px;}
   table.plate td.od.empty{color:#bbb; cursor:default;}
@@ -123,7 +124,7 @@
 <body>
 
 <div id="toolbar">
-  <h1>登革檢體血清抗體檢測紀錄表單產生器（表單編號 TMC-SOP-04A）— 所見即所得，下方即為實際列印/匯出內容</h1>
+  <h1>登革檢體血清抗體檢測紀錄表單產生器 ver 1.0（表單編號 TMC-SOP-04A）— 所見即所得，下方即為實際列印/匯出內容<br>Designed by 高醫後醫資訊組 陳昶聿</h1>
   <div class="tb-row">
     <div class="tb-upload">
       <label><b>IgM.xls</b></label>
@@ -280,7 +281,12 @@ function renderPlacementGrid(){
     html += `<tr><td class="rowhead">${ROWS[r]}</td>`;
     for(let c=0;c<COLS;c++){
       const known = (data.IgM && data.IgM[r][c]!==null) || (data.IgG && data.IgG[r][c]!==null);
-      html += `<td class="cellwrap"><input class="wellname" data-r="${r}" data-c="${c}" value="${placement[r][c]}" ${known?'':'placeholder="-"'}></td>`;
+      if(known){
+        html += `<td class="cellwrap"><input class="wellname" data-r="${r}" data-c="${c}" value="${placement[r][c]}"></td>`;
+      } else {
+        placement[r][c] = '';
+        html += `<td class="cellwrap empty-cell">--</td>`;
+      }
     }
     html += '</tr>';
   }
