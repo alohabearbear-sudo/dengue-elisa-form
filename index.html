@@ -15,7 +15,7 @@
     --neg:#eaf4ec;
     --pos:#fbe0da;
   }
-  *{box-sizing:border-box;}
+  *{box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; color-adjust:exact;}
   body{
     margin:0;
     font-family:"Noto Sans TC","PMingLiU","Microsoft JhengHei",serif;
@@ -110,11 +110,12 @@
 
   @media print{
     #toolbar{display:none;}
-    body{background:#fff; padding:0;}
+    body{background:#fff; padding:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; color-adjust:exact;}
     #docWrap{padding:0;}
     .doc-page{box-shadow:none; margin:0; max-width:none;}
     input.inline, table.plate input.wellname{border:none !important;}
     #inResult{border:none !important; padding:0;}
+    table.plate td.od.nc, #inResult .pos-tag{-webkit-print-color-adjust:exact; print-color-adjust:exact; color-adjust:exact;}
     @page{margin:16mm;}
   }
 </style>
@@ -289,6 +290,24 @@ function renderPlacementGrid(){
     inp.addEventListener('input', ()=>{
       const r = Number(inp.dataset.r), c = Number(inp.dataset.c);
       placement[r][c] = inp.value;
+    });
+    inp.addEventListener('keydown', (e)=>{
+      const r = Number(inp.dataset.r), c = Number(inp.dataset.c);
+      const focusCell = (nr, nc)=>{
+        const next = container.querySelector(`input.wellname[data-r="${nr}"][data-c="${nc}"]`);
+        if(next){ next.focus(); next.select(); }
+      };
+      if(e.key==='ArrowUp'){ e.preventDefault(); if(r>0) focusCell(r-1, c); }
+      else if(e.key==='ArrowDown'){ e.preventDefault(); if(r<7) focusCell(r+1, c); }
+      else if(e.key==='ArrowLeft'){
+        if(inp.selectionStart===0 && inp.selectionEnd===0){ e.preventDefault(); if(c>0) focusCell(r, c-1); }
+      }
+      else if(e.key==='ArrowRight'){
+        if(inp.selectionStart===inp.value.length && inp.selectionEnd===inp.value.length){ e.preventDefault(); if(c<COLS-1) focusCell(r, c+1); }
+      }
+      else if(e.key==='Enter'){ e.preventDefault(); if(r<7) focusCell(r+1, c); }
+      else if(e.key==='Tab' && !e.shiftKey){ if(c<COLS-1){ e.preventDefault(); focusCell(r, c+1); } }
+      else if(e.key==='Tab' && e.shiftKey){ if(c>0){ e.preventDefault(); focusCell(r, c-1); } }
     });
   });
 }
