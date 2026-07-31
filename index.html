@@ -99,10 +99,13 @@
   .doc-list li{margin-bottom:4px;}
   .cutoff-note{font-size:11.5px; color:#a5442f; margin-top:2px;}
 
-  textarea#inResult{
-    width:100%; min-height:120px; border:1px solid #ccc; border-radius:4px;
-    padding:8px; font-family:inherit; font-size:12.5px; line-height:1.6;
+  #inResult{
+    width:100%; min-height:60px; height:auto; border:1px solid #ccc; border-radius:4px;
+    padding:8px; font-family:inherit; font-size:12.5px; line-height:1.8;
+    white-space:pre-wrap; overflow:visible;
   }
+  #inResult:empty:before{content:attr(data-placeholder); color:#999;}
+  #inResult .pos-tag{background:var(--warn); font-weight:700; padding:0 2px; border-radius:2px;}
   .sign-line{margin-top:26px;}
 
   @media print{
@@ -110,7 +113,8 @@
     body{background:#fff; padding:0;}
     #docWrap{padding:0;}
     .doc-page{box-shadow:none; margin:0; max-width:none;}
-    input.inline, table.plate input.wellname, textarea#inResult{border:none !important;}
+    input.inline, table.plate input.wellname{border:none !important;}
+    #inResult{border:none !important; padding:0;}
     @page{margin:16mm;}
   }
 </style>
@@ -188,7 +192,7 @@
     <div class="doc-sec-title">檢驗結果：</div>
     <div>(1) Cut-off 值：IgM: <span id="outCutIgM">＿＿＿＿</span>　　IgG: <span id="outCutIgG">＿＿＿＿</span></div>
     <div style="margin-top:8px;">(2) 結果：</div>
-    <textarea id="inResult" placeholder="可按上方「依判定自動產生結果文字」自動帶入，例如：&#10;NDF-829:IgM(P),IgG(P)&#10;NDF-830:IgM(N),IgG(N)"></textarea>
+    <div id="inResult" contenteditable="true" data-placeholder="可按上方「依判定自動產生結果文字」自動帶入，例如：NDF-829:IgM(P),IgG(P)　NDF-830:IgM(N),IgG(N)　（也可以直接在此手動輸入/編輯）"></div>
 
     <div class="sign-line">結果確認人員：<input class="inline name-person" id="inConfirmer" type="text" placeholder="＿＿＿＿＿＿＿＿＿＿"></div>
     <div class="sign-line">品質主管簽核：<input class="inline name-person" id="inQA" type="text" placeholder="＿＿＿＿＿＿＿＿＿＿"></div>
@@ -261,6 +265,10 @@ function handleFile(input, key, statusEl){
 }
 
 function fmt(v){ return v===null || v===undefined ? '' : v.toFixed(4); }
+
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
 
 function renderPlacementGrid(){
   const container = document.getElementById('gridPlacement');
@@ -372,10 +380,12 @@ document.getElementById('btnAutoResult').addEventListener('click', ()=>{
       const vG = data.IgG ? data.IgG[r][c] : null;
       const rM = vM===null ? '-' : (vM>=cutoff.IgM ? 'P' : 'N');
       const rG = vG===null ? '-' : (vG>=cutoff.IgG ? 'P' : 'N');
-      lines.push(`${name}:IgM(${rM}),IgG(${rG})`);
+      const igmPart = rM==='P' ? `<span class="pos-tag">IgM(${rM})</span>` : `IgM(${rM})`;
+      const iggPart = rG==='P' ? `<span class="pos-tag">IgG(${rG})</span>` : `IgG(${rG})`;
+      lines.push(`${escapeHtml(name)}:${igmPart},${iggPart}`);
     }
   }
-  document.getElementById('inResult').value = lines.length ? lines.join('\n') : '（尚未在「檢體放置位置」輸入任何檢體編號）';
+  document.getElementById('inResult').innerHTML = lines.length ? lines.join('<br>') : '（尚未在「檢體放置位置」輸入任何檢體編號）';
 });
 
 function buildStaticDoc(){
@@ -392,12 +402,10 @@ function buildStaticDoc(){
     span.textContent = placement[r][c] || '';
     inp.parentNode.replaceChild(span, inp);
   });
-  const resultTa = clone.querySelector('#inResult');
-  if(resultTa){
-    const div = document.createElement('div');
-    div.style.whiteSpace = 'pre-wrap';
-    div.textContent = document.getElementById('inResult').value || '';
-    resultTa.parentNode.replaceChild(div, resultTa);
+  const resultDiv = clone.querySelector('#inResult');
+  if(resultDiv){
+    resultDiv.removeAttribute('contenteditable');
+    resultDiv.innerHTML = document.getElementById('inResult').innerHTML || '';
   }
   return clone;
 }
